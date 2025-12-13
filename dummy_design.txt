@@ -1,0 +1,2 @@
+Este es un archivo de diseño de prueba para verificar la funcionalidad de subida.
+Contenido de prueba para el diseño.

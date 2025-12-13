@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="data:,">
+    <title>Gestor de Archivos - Mejorado</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <!-- Visual Alert Banner -->
+    <div id="notificationBanner">
+        <span class="icon">🔔</span>
+        <span>¡NUEVO MENSAJE RECIKLA!</span>
+    </div>
+
+    <!-- Login Modal -->
+    <div id="loginModal" class="modal-overlay">
+        <div class="modal-content">
+            <h2>👋 ¡Hola! ¿Quién eres?</h2>
+            <p>Selecciona tu área o escribe tu nombre para el chat.</p>
+            <div class="user-options">
+                <button class="btn btn-primary" onclick="selectUser('Diseño')">🎨 Diseño</button>
+                <button class="btn btn-warning" onclick="selectUser('Producción')">🏭 Producción</button>
+                <button class="btn btn-success" onclick="selectUser('Taller')">🛠️ Taller</button>
+                <button class="btn btn-info" onclick="selectUser('Ventas')">💼 Ventas</button>
+            </div>
+            <div class="custom-user">
+                <input type="text" id="customName" placeholder="O escribe tu nombre...">
+                <button class="btn btn-secondary" onclick="selectCustomUser()">Entrar</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="main-container">
+        <div class="header">
+            <h1>📁 Gestor de Archivos de Diseño</h1>
+            <div class="stats-bar">
+                <div class="stat-item">
+                    <span class="label">Total:</span>
+                    <span class="value" id="stat-total">0</span>
+                </div>
+                <div class="stat-item">
+                    <span class="label">🟡 Nuevos:</span>
+                    <span class="value" id="stat-nuevos">0</span>
+                </div>
+                <div class="stat-item">
+                    <span class="label">🔵 En Producción:</span>
+                    <span class="value" id="stat-produccion">0</span>
+                </div>
+                <div class="stat-item">
+                    <span class="label">🟢 Completados:</span>
+                    <span class="value" id="stat-completados">0</span>
+                </div>
+                <div class="stat-item">
+                    <span class="label">🔴 Urgentes:</span>
+                    <span class="value" id="stat-urgentes">0</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="content-grid">
+            <div>
+                <!-- Upload Section -->
+                <div class="card">
+                    <h2>⬆️ Subir Nuevo Archivo</h2>
+                    <form id="uploadForm" enctype="multipart/form-data">
+                        <div class="form-group">
+                            <label>Archivo *</label>
+                            <input type="file" name="designFile" id="designFile" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Prioridad *</label>
+                            <select name="priority">
+                                <option value="normal">🟡 Normal</option>
+                                <option value="alta">🟠 Alta</option>
+                                <option value="urgente">🔴 Urgente</option>
+                                <option value="baja">🟢 Baja</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Etiquetas</label>
+                            <div class="tag-selector">
+                                <div class="tag-option" data-tag="adhesivo">Adhesivo</div>
+                                <div class="tag-option" data-tag="lona">Lona</div>
+                                <div class="tag-option" data-tag="acrilico">Acrílico</div>
+                                <div class="tag-option" data-tag="corte-laser">Corte Láser</div>
+                                <div class="tag-option" data-tag="laminado">Laminado</div>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Notas</label>
+                            <textarea name="notes" placeholder="Especificaciones..."></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Subir</button>
+                    </form>
+                    <div id="progressContainer" style="display:none;">
+                        <div class="progress-bar-bg">
+                            <div id="progressBar" class="progress-bar">0%</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Files Section -->
+                <div class="card">
+                    <h2>📋 Archivos</h2>
+                    <div class="filters">
+                        <input type="text" id="searchInput" placeholder="🔍 Buscar...">
+                        <select id="filterStatus">
+                            <option value="">Todos</option>
+                            <option value="nuevo">Nuevos</option>
+                            <option value="en-produccion">En Producción</option>
+                            <option value="completado">Completados</option>
+                            <option value="correccion">Corrección</option>
+                        </select>
+                        <select id="filterPriority">
+                            <option value="">Todas</option>
+                            <option value="urgente">Urgente</option>
+                            <option value="alta">Alta</option>
+                            <option value="normal">Normal</option>
+                        </select>
+                    </div>
+                    <div id="fileList"></div>
+                </div>
+            </div>
+
+            <!-- Chat -->
+            <div class="card">
+                <h2>💬 Chat</h2>
+                <div class="chat-controls">
+                    <button id="toggleSoundBtn" class="btn btn-small">🔇 Sonido</button>
+                </div>
+                <div id="messagesBox" class="messages-box"></div>
+                <div class="chat-input-form">
+                    <input id="chatInput" placeholder="Mensaje...">
+                    <button id="sendMsgBtn" class="btn btn-primary">Enviar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <audio id="alertSound" src="/alerta_mp3/ting-ting-ting-418252.mp3"></audio>
+    <audio id="messageSound" src="/alerta_mp3/mensajes.mp3"></audio>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="app.js"></script>
+</body>
+
+</html>
