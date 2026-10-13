@@ -3,32 +3,57 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="description" content="Gestor de archivos de diseño y producción">
+    <meta name="theme-color" content="#000000">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="mobile-web-app-capable" content="yes">
     <link rel="icon" href="data:,">
-    <title>Gestor de Archivos - Mejorado</title>
-    <link rel="stylesheet" href="styles.css">
+    <title>Gestor de Archivos</title>
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <link rel="stylesheet" href="styles.css?v=74">
+    <script>
+        window.selectUser = window.selectUser || function (name) {
+            if (!name) return;
+            localStorage.setItem('chatUsername', name);
+            var loginModal = document.getElementById('loginModal');
+            if (loginModal) loginModal.style.display = 'none';
+        };
+        window.selectCustomUser = window.selectCustomUser || function () {
+            var customInput = document.getElementById('customName');
+            var name = customInput ? customInput.value.trim() : '';
+            if (name) {
+                window.selectUser(name);
+            } else {
+                alert('Por favor escribe un nombre.');
+            }
+        };
+    </script>
 </head>
 
 <body>
     <!-- Visual Alert Banner -->
-    <div id="notificationBanner">
-        <span class="icon">🔔</span>
+    <div id="notificationBanner" role="alert" aria-live="polite" aria-hidden="true">
+        <span class="icon" aria-hidden="true">🔔</span>
         <span>¡NUEVO MENSAJE RECIKLA!</span>
     </div>
 
     <!-- Login Modal -->
-    <div id="loginModal" class="modal-overlay">
+    <div id="loginModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
         <div class="modal-content">
-            <h2>👋 ¡Hola! ¿Quién eres?</h2>
-            <p>Selecciona tu área o escribe tu nombre para el chat.</p>
-            <div class="user-options">
+            <h2 id="loginTitle">Bienvenido</h2>
+            <p>Selecciona tu área o escribe tu nombre para continuar.</p>
+            <div class="user-options" role="group" aria-label="Seleccionar área">
                 <button class="btn btn-primary" onclick="selectUser('Diseño')">🎨 Diseño</button>
                 <button class="btn btn-warning" onclick="selectUser('Producción')">🏭 Producción</button>
                 <button class="btn btn-success" onclick="selectUser('Taller')">🛠️ Taller</button>
                 <button class="btn btn-info" onclick="selectUser('Ventas')">💼 Ventas</button>
             </div>
             <div class="custom-user">
-                <input type="text" id="customName" placeholder="O escribe tu nombre...">
+                <input type="text" id="customName" placeholder="O escribe tu nombre..." aria-label="Nombre personalizado" onkeypress="if(event.key==='Enter') selectCustomUser()">
                 <button class="btn btn-secondary" onclick="selectCustomUser()">Entrar</button>
             </div>
         </div>
@@ -36,27 +61,142 @@
 
     <div class="main-container">
         <div class="header">
-            <h1>📁 Gestor de Archivos de Diseño</h1>
-            <div class="stats-bar">
+            <div class="header-top">
+                <h1>Gestor de Archivos de Diseño</h1>
+                <button id="themeToggle" class="btn btn-small theme-toggle" aria-label="Cambiar tema">🌙</button>
+            </div>
+            <div class="stats-bar" role="group" aria-label="Estadísticas">
                 <div class="stat-item">
-                    <span class="label">Total:</span>
-                    <span class="value" id="stat-total">0</span>
+                    <span class="label">Total</span>
+                    <div class="stat-bar"><div class="stat-bar-fill" id="bar-total" style="width:0%"></div></div>
+                    <span class="value" id="stat-total" aria-label="Total de archivos">0</span>
                 </div>
                 <div class="stat-item">
-                    <span class="label">🟡 Nuevos:</span>
-                    <span class="value" id="stat-nuevos">0</span>
+                    <span class="label">Nuevos</span>
+                    <div class="stat-bar"><div class="stat-bar-fill" id="bar-nuevos" style="width:0%"></div></div>
+                    <span class="value" id="stat-nuevos" aria-label="Archivos nuevos">0</span>
                 </div>
                 <div class="stat-item">
-                    <span class="label">🔵 En Producción:</span>
-                    <span class="value" id="stat-produccion">0</span>
+                    <span class="label">Producción</span>
+                    <div class="stat-bar"><div class="stat-bar-fill" id="bar-produccion" style="width:0%"></div></div>
+                    <span class="value" id="stat-produccion" aria-label="En producción">0</span>
                 </div>
                 <div class="stat-item">
-                    <span class="label">🟢 Completados:</span>
-                    <span class="value" id="stat-completados">0</span>
+                    <span class="label">Completados</span>
+                    <div class="stat-bar"><div class="stat-bar-fill" id="bar-completados" style="width:0%"></div></div>
+                    <span class="value" id="stat-completados" aria-label="Completados">0</span>
                 </div>
                 <div class="stat-item">
-                    <span class="label">🔴 Urgentes:</span>
-                    <span class="value" id="stat-urgentes">0</span>
+                    <span class="label">Urgentes</span>
+                    <div class="stat-bar"><div class="stat-bar-fill" id="bar-urgentes" style="width:0%"></div></div>
+                    <span class="value" id="stat-urgentes" aria-label="Urgentes">0</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Dashboard Section: Top Row (3 equal columns) -->
+        <div class="dashboard-section">
+            <div class="card dashboard-card gamification-card">
+                <h2>🏆 Mi Progreso</h2>
+                <div class="level-display">
+                    <div class="level-badge" id="levelBadge">1</div>
+                    <div class="level-info">
+                        <span class="level-title">Nivel <span id="currentLevel">1</span></span>
+                        <div class="xp-bar"><div class="xp-fill" id="xpFill" style="width:0%"></div></div>
+                        <span class="xp-text"><span id="currentXP">0</span> / <span id="xpNeeded">100</span> XP</span>
+                    </div>
+                </div>
+                <div class="stats-row">
+                    <div class="mini-stat">
+                        <span class="mini-value" id="stat-points">0</span>
+                        <span class="mini-label">Puntos</span>
+                    </div>
+                    <div class="mini-stat">
+                        <span class="mini-value" id="stat-completed">0</span>
+                        <span class="mini-label">Completados</span>
+                    </div>
+                    <div class="mini-stat">
+                        <span class="mini-value" id="stat-streak">0</span>
+                        <span class="mini-label">Racha</span>
+                    </div>
+                </div>
+                <div class="achievements" id="achievements">
+                    <div class="achievement locked" data-achievement="first-file">📁 Primer</div>
+                    <div class="achievement locked" data-achievement="ten-files">📚 10</div>
+                    <div class="achievement locked" data-achievement="streak-3">🔥 3 días</div>
+                    <div class="achievement locked" data-achievement="speed-demon">⚡ 5/día</div>
+                </div>
+            </div>
+            <div class="card dashboard-card">
+                <h2>💪 Motivación</h2>
+                <div class="quote-box" id="quoteBox">
+                    <p class="quote-text" id="quoteText">"El éxito es la suma de pequeños esfuerzos repetidos día tras día."</p>
+                    <p class="quote-author" id="quoteAuthor">- Robert Collier</p>
+                </div>
+                <button class="btn btn-small" onclick="newQuote()" style="margin-top:12px">Nueva cita</button>
+            </div>
+            <div class="card dashboard-card">
+                <h2>📊 Productividad</h2>
+                <div class="dashboard-stats">
+                    <div class="dash-stat">
+                        <span class="dash-label">Archivos Hoy</span>
+                        <span class="dash-value" id="dash-hoy">0</span>
+                    </div>
+                    <div class="dash-stat">
+                        <span class="dash-label">Esta Semana</span>
+                        <span class="dash-value" id="dash-semana">0</span>
+                    </div>
+                    <div class="dash-stat">
+                        <span class="dash-label">Tasa Completación</span>
+                        <span class="dash-value" id="dash-tasa">0%</span>
+                    </div>
+                    <div class="dash-stat">
+                        <span class="dash-label">Total Activos</span>
+                        <span class="dash-value" id="dash-total">0</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Dashboard Section: Bottom Row -->
+        <div class="dashboard-section">
+            <div class="card dashboard-card" style="grid-column: span 2;">
+                <h2>📈 Por Estado</h2>
+                <div class="chart-container" id="statusChart">
+                    <div class="chart-row">
+                        <span class="chart-label">Nuevo</span>
+                        <div class="chart-bar-wrapper"><div class="chart-bar" data-status="nuevo" style="width:0%"><span>0</span></div></div>
+                    </div>
+                    <div class="chart-row">
+                        <span class="chart-label">Producción</span>
+                        <div class="chart-bar-wrapper"><div class="chart-bar" data-status="en-produccion" style="width:0%"><span>0</span></div></div>
+                    </div>
+                    <div class="chart-row">
+                        <span class="chart-label">Impresión</span>
+                        <div class="chart-bar-wrapper"><div class="chart-bar" data-status="en-impresion" style="width:0%"><span>0</span></div></div>
+                    </div>
+                    <div class="chart-row">
+                        <span class="chart-label">Corte</span>
+                        <div class="chart-bar-wrapper"><div class="chart-bar" data-status="en-corte" style="width:0%"><span>0</span></div></div>
+                    </div>
+                    <div class="chart-row">
+                        <span class="chart-label">Laminado</span>
+                        <div class="chart-bar-wrapper"><div class="chart-bar" data-status="en-laminado" style="width:0%"><span>0</span></div></div>
+                    </div>
+                    <div class="chart-row">
+                        <span class="chart-label">Terminación</span>
+                        <div class="chart-bar-wrapper"><div class="chart-bar" data-status="en-terminacion" style="width:0%"><span>0</span></div></div>
+                    </div>
+                    <div class="chart-row">
+                        <span class="chart-label">Completado</span>
+                        <div class="chart-bar-wrapper"><div class="chart-bar" data-status="completado" style="width:0%"><span>0</span></div></div>
+                    </div>
+                </div>
+            </div>
+            <div class="card dashboard-card">
+                <h2>📋 Actividad Reciente</h2>
+                <div class="activity-list" id="activityList">
+                    <div class="no-activity">Sin actividad reciente</div>
                 </div>
             </div>
         </div>
@@ -65,15 +205,25 @@
             <div>
                 <!-- Upload Section -->
                 <div class="card">
-                    <h2>⬆️ Subir Nuevo Archivo</h2>
-                    <form id="uploadForm" enctype="multipart/form-data">
+                    <h2>Subir Archivo</h2>
+                    <form id="uploadForm" enctype="multipart/form-data" aria-label="Subir archivo">
                         <div class="form-group">
-                            <label>Archivo *</label>
+                            <label for="designFile">Archivo *</label>
                             <input type="file" name="designFile" id="designFile" required>
                         </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="client">Cliente/Proyecto</label>
+                                <input type="text" name="client" id="client" placeholder="Nombre del cliente">
+                            </div>
+                            <div class="form-group">
+                                <label for="deadline">Fecha Límite</label>
+                                <input type="date" name="deadline" id="deadline">
+                            </div>
+                        </div>
                         <div class="form-group">
-                            <label>Prioridad *</label>
-                            <select name="priority">
+                            <label for="priority">Prioridad *</label>
+                            <select name="priority" id="priority">
                                 <option value="normal">🟡 Normal</option>
                                 <option value="alta">🟠 Alta</option>
                                 <option value="urgente">🔴 Urgente</option>
@@ -81,22 +231,45 @@
                             </select>
                         </div>
                         <div class="form-group">
-                            <label>Etiquetas</label>
-                            <div class="tag-selector">
-                                <div class="tag-option" data-tag="adhesivo">Adhesivo</div>
-                                <div class="tag-option" data-tag="lona">Lona</div>
-                                <div class="tag-option" data-tag="acrilico">Acrílico</div>
-                                <div class="tag-option" data-tag="corte-laser">Corte Láser</div>
-                                <div class="tag-option" data-tag="laminado">Laminado</div>
+                            <label>Especificaciones de Impresión</label>
+                            <div class="specs-grid">
+                                <div class="spec-item">
+                                    <input type="text" name="material" id="material" placeholder="Material (ej: Vinil, Lona)">
+                                </div>
+                                <div class="spec-item">
+                                    <input type="text" name="size" id="size" placeholder="Tamaño (ej: 100x50cm)">
+                                </div>
+                                <div class="spec-item">
+                                    <input type="number" name="quantity" id="quantity" placeholder="Cantidad" min="1">
+                                </div>
+                                <div class="spec-item">
+                                    <select name="finish" id="finish">
+                                        <option value="">Acabado...</option>
+                                        <option value="brillante">Brillante</option>
+                                        <option value="mate">Mate</option>
+                                        <option value="laminado">Laminado</option>
+                                        <option value="sellado">Sellado</option>
+                                    </select>
+                                </div>
                             </div>
                         </div>
                         <div class="form-group">
-                            <label>Notas</label>
-                            <textarea name="notes" placeholder="Especificaciones..."></textarea>
+                            <label>Etiquetas</label>
+                            <div class="tag-selector" role="group" aria-label="Seleccionar etiquetas">
+                                <div class="tag-option" data-tag="adhesivo" tabindex="0" role="checkbox" aria-checked="false">Adhesivo</div>
+                                <div class="tag-option" data-tag="lona" tabindex="0" role="checkbox" aria-checked="false">Lona</div>
+                                <div class="tag-option" data-tag="acrilico" tabindex="0" role="checkbox" aria-checked="false">Acrílico</div>
+                                <div class="tag-option" data-tag="corte-laser" tabindex="0" role="checkbox" aria-checked="false">Corte Láser</div>
+                                <div class="tag-option" data-tag="laminado" tabindex="0" role="checkbox" aria-checked="false">Laminado</div>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="notes">Notas</label>
+                            <textarea name="notes" id="notes" placeholder="Especificaciones..."></textarea>
                         </div>
                         <button type="submit" class="btn btn-primary">Subir</button>
                     </form>
-                    <div id="progressContainer" style="display:none;">
+                    <div id="progressContainer" style="display:none;" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">
                         <div class="progress-bar-bg">
                             <div id="progressBar" class="progress-bar">0%</div>
                         </div>
@@ -105,37 +278,49 @@
 
                 <!-- Files Section -->
                 <div class="card">
-                    <h2>📋 Archivos</h2>
+                    <h2>Archivos</h2>
                     <div class="filters">
-                        <input type="text" id="searchInput" placeholder="🔍 Buscar...">
-                        <select id="filterStatus">
+                        <input type="text" id="searchInput" placeholder="🔍 Buscar..." aria-label="Buscar archivos">
+                        <select id="filterStatus" aria-label="Filtrar por estado">
                             <option value="">Todos</option>
                             <option value="nuevo">Nuevos</option>
                             <option value="en-produccion">En Producción</option>
+                            <option value="en-impresion">En Impresión</option>
+                            <option value="en-corte">En Corte</option>
+                            <option value="en-laminado">En Laminado</option>
+                            <option value="en-terminacion">En Terminación</option>
                             <option value="completado">Completados</option>
                             <option value="correccion">Corrección</option>
                         </select>
-                        <select id="filterPriority">
+                        <select id="filterPriority" aria-label="Filtrar por prioridad">
                             <option value="">Todas</option>
                             <option value="urgente">Urgente</option>
                             <option value="alta">Alta</option>
                             <option value="normal">Normal</option>
                         </select>
                     </div>
-                    <div id="fileList"></div>
+                    <div class="bulk-actions" id="bulkActions" style="display: none;">
+                        <span id="selectedCount">0 seleccionados</span>
+                        <button class="btn btn-small" onclick="bulkUpdateStatus('nuevo')">Marcar Nuevo</button>
+                        <button class="btn btn-small" onclick="bulkUpdateStatus('en-produccion')">Marcar Producción</button>
+                        <button class="btn btn-small" onclick="bulkUpdateStatus('completado')">Marcar Completado</button>
+                        <button class="btn btn-small btn-danger" onclick="bulkDelete()">Eliminar</button>
+                    </div>
+                    <div id="fileList" role="list" aria-label="Lista de archivos"></div>
                 </div>
             </div>
 
             <!-- Chat -->
             <div class="card">
-                <h2>💬 Chat</h2>
+                <h2>Chat</h2>
                 <div class="chat-controls">
-                    <button id="toggleSoundBtn" class="btn btn-small">🔇 Sonido</button>
+                    <button id="toggleSoundBtn" class="btn btn-small" aria-label="Alternar sonido">🔇 Sonido</button>
+                    <button id="testNotifyBtn" class="btn btn-warning btn-small" aria-label="Probar notificación">🔔 Probar Alerta</button>
                 </div>
-                <div id="messagesBox" class="messages-box"></div>
+                <div id="messagesBox" class="messages-box" role="log" aria-live="polite" aria-label="Mensajes del chat"></div>
                 <div class="chat-input-form">
-                    <input id="chatInput" placeholder="Mensaje...">
-                    <button id="sendMsgBtn" class="btn btn-primary">Enviar</button>
+                    <input id="chatInput" placeholder="Mensaje..." aria-label="Escribir mensaje">
+                    <button id="sendMsgBtn" class="btn btn-primary" aria-label="Enviar mensaje">Enviar</button>
                 </div>
             </div>
         </div>
@@ -145,7 +330,15 @@
     <audio id="messageSound" src="/alerta_mp3/mensajes.mp3"></audio>
 
     <script src="/socket.io/socket.io.js"></script>
-    <script src="app.js"></script>
+    <script>
+        if (typeof io === 'undefined') {
+            console.warn('Socket.IO script unavailable, providing dummy io fallback.');
+            window.io = function () {
+                return { on: function () { }, emit: function () { } };
+            };
+        }
+    </script>
+    <script src="app.js?v=74"></script>
 </body>
 
 </html>

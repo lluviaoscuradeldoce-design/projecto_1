@@ -11,9 +11,26 @@ const io = socketIo(server); // Initialize Socket.IO
 require('dotenv').config(); // Load environment variables
 
 // Gemini AI Setup
+// Gemini AI Setup
+// Gemini AI Setup
 const { GoogleGenerativeAI } = require("@google/generative-ai");
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-const model = genAI.getGenerativeModel({ model: "gemini-pro" });
+const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash-exp" });
+
+// Helper: Safe Gemini Call with Rate Limit Handling
+async function safeGenerateContent(prompt) {
+    try {
+        const result = await model.generateContent(prompt);
+        const response = await result.response;
+        return response.text();
+    } catch (error) {
+        if (error.status === 429 || (error.message && error.message.includes('429'))) {
+            console.warn("Gemini Quota Exceeded (429)");
+            throw new Error('QUOTA_EXCEEDED');
+        }
+        throw error;
+    }
+}
 
 const PORT = process.env.PORT || 3000;
 const UPLOAD_DIR = path.join(__dirname, 'uploads');
@@ -62,85 +79,11 @@ io.on('connection', (socket) => {
             timestamp: new Date()
         };
 
-        const isPrivate = text.toLowerCase().startsWith('/ia');
-        const isPublicAI = text.toLowerCase().includes('@gemini');
-
-        if (isPrivate) {
-            // PRIVATE MODE (/ia)
-            // 1. Mirror user's private message back to ONLY them
-            const privateUserMsg = {
-                text: text,
-                user: user,
-                timestamp: new Date(),
-                isPrivate: true
-            };
-            socket.emit('chat message', privateUserMsg);
-
-            try {
-                const prompt = text.replace(/^\/ia/i, '').trim();
-                const result = await model.generateContent(prompt);
-                const response = await result.response;
-                const aiText = response.text();
-
-                const aiMessage = {
-                    text: aiText,
-                    user: '🤖 Gemini (Privado)',
-                    timestamp: new Date(),
-                    isPrivate: true
-                };
-                socket.emit('chat message', aiMessage);
-
-            } catch (error) {
-                console.error("Gemini Error:", error);
-                socket.emit('chat message', {
-                    text: "Error privado: Verifica la API Key.",
-                    user: '🤖 Gemini (Privado)',
-                    timestamp: new Date(),
-                    isPrivate: true
-                });
-            }
-            return; // Stop here, don't save to DB or broadcast
-        }
-
         // STANDARD PUBLIC MESSAGE
         // 1. Save and broadcast User Message
         chatHistory.push(messageWithTimestamp);
         saveChatHistory();
         io.emit('chat message', messageWithTimestamp);
-
-        // 3. Check for Public AI Trigger (@gemini)
-        if (isPublicAI) {
-            try {
-                // Extract clean prompt
-                const prompt = text.replace(/@gemini/i, '').trim();
-
-                // Call Gemini
-                const result = await model.generateContent(prompt);
-                const response = await result.response;
-                const aiText = response.text();
-
-                // Create AI Message
-                const aiMessage = {
-                    text: aiText,
-                    user: '🤖 Gemini',
-                    timestamp: new Date()
-                };
-
-                // Save and broadcast AI Message
-                chatHistory.push(aiMessage);
-                saveChatHistory();
-                io.emit('chat message', aiMessage);
-
-            } catch (error) {
-                console.error("Gemini Error:", error);
-                const errorMessage = {
-                    text: "Lo siento, tuve un error al procesar tu solicitud. Verifica mi API Key.",
-                    user: '🤖 Gemini',
-                    timestamp: new Date()
-                };
-                io.emit('chat message', errorMessage);
-            }
-        }
     });
 
     socket.on('disconnect', () => {
@@ -151,45 +94,6 @@ io.on('connection', (socket) => {
 // --- HELPER FUNCTIONS ---
 
 // Auto-Archiving Logic (The Housekeeper)
-const checkArchiving = () => {
-    console.log('Running Auto-Archiver...');
-    fs.readFile(DB_PATH, 'utf8', (err, data) => {
-        if (err) return console.error('Error reading DB for archiving:', err);
-
-        let db = JSON.parse(data);
-        let changed = false;
-        const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
-        const now = new Date().getTime();
-
-        db = db.map(file => {
-            if (file.status === 'completado' && !file.archived) {
-                const uploadDate = new Date(file.uploadTimestamp).getTime();
-                if (now - uploadDate > SEVEN_DAYS_MS) {
-                    console.log(`Archiving file: ${file.originalName}`);
-                    file.archived = true;
-                    changed = true;
-                }
-            }
-            return file;
-        });
-
-        if (changed) {
-            fs.writeFile(DB_PATH, JSON.stringify(db, null, 2), (err) => {
-                if (err) console.error('Error saving DB after archiving:', err);
-                else {
-                    console.log('Auto-archiving completed successfully.');
-                    io.emit('refresh files'); // Refresh clients to remove archived files
-                }
-            });
-        }
-    });
-};
-
-// Run Archiver every 6 hours
-setInterval(checkArchiving, 6 * 60 * 60 * 1000);
-// Also run once on startup (with a slight delay to ensure DB is readable)
-setTimeout(checkArchiving, 5000);
-
 // Configure Multer for file storage
 const storage = multer.diskStorage({
     destination: (req, file, cb) => {
@@ -197,7 +101,10 @@ const storage = multer.diskStorage({
     },
     filename: (req, file, cb) => {
         const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-        const originalName = path.parse(file.originalname).name;
+        // Sanitizar: '#' y '?' rompen las URLs (/files/:filename y /download/:filename)
+        // porque el navegador los trata como fragmento / query y el servidor nunca los recibe.
+        const sanitize = (s) => s.replace(/[#?%&+\\/:*?"<>|]/g, '-').trim();
+        const originalName = sanitize(path.parse(file.originalname).name);
         const extension = path.extname(file.originalname);
         cb(null, `${originalName}-${uniqueSuffix}${extension}`);
     }
@@ -222,12 +129,20 @@ app.post('/upload', upload.single('designFile'), (req, res) => {
         filename: req.file.filename,
         path: `/uploads/${req.file.filename}`,
         uploadTimestamp: new Date(),
-        status: 'nuevo', // Default status
+        status: 'nuevo',
         priority: req.body.priority || 'normal',
         tags: req.body.tags ? JSON.parse(req.body.tags) : [],
         notes: req.body.notes || '',
         comments: [],
-        archived: false
+        archived: false,
+        client: req.body.client || '',
+        deadline: req.body.deadline || null,
+        specs: {
+            material: req.body.material || '',
+            size: req.body.size || '',
+            quantity: req.body.quantity || 1,
+            finish: req.body.finish || ''
+        }
     };
 
     // Read db.json, add new file record, and write back
@@ -257,11 +172,46 @@ app.post('/upload', upload.single('designFile'), (req, res) => {
 app.get('/files', (req, res) => {
     fs.readFile(DB_PATH, 'utf8', (err, data) => {
         if (err) {
+            // Si db.json no existe, devolver lista vacía en vez de 500
+            // para que la interfaz no muestre "Error al cargar"
+            if (err.code === 'ENOENT') {
+                console.warn('db.json no existe, devolviendo lista vacía.');
+                return res.status(200).json([]);
+            }
             console.error('Error reading database file:', err);
-            return res.status(500).send('Unable to scan files.');
+            return res.status(500).json({ error: 'Unable to scan files.' });
         }
-        res.status(200).json(JSON.parse(data));
+        try {
+            const parsed = JSON.parse(data);
+            // Garantizar que siempre se devuelve un array
+            if (!Array.isArray(parsed)) {
+                console.error('db.json no contiene un array válido.');
+                return res.status(500).json({ error: 'Database corrupted: expected array.' });
+            }
+            res.status(200).json(parsed);
+        } catch (parseErr) {
+            console.error('Error parsing db.json:', parseErr.message);
+            return res.status(500).json({ error: 'Database corrupted (JSON inválido). Restaura db.json desde backup.' });
+        }
     });
+});
+
+// Health-check para diagnosticar desde el navegador: http://localhost:3000/api/health
+app.get('/api/health', (req, res) => {
+    let dbStatus = 'ok';
+    let dbRecords = 0;
+    try {
+        if (!fs.existsSync(DB_PATH)) {
+            dbStatus = 'missing';
+        } else {
+            const parsed = JSON.parse(fs.readFileSync(DB_PATH, 'utf8'));
+            dbRecords = Array.isArray(parsed) ? parsed.length : 0;
+            if (!Array.isArray(parsed)) dbStatus = 'corrupted';
+        }
+    } catch (e) {
+        dbStatus = 'corrupted: ' + e.message;
+    }
+    res.status(200).json({ status: 'ok', db: dbStatus, records: dbRecords, uptime: process.uptime() });
 });
 
 // Route for marking a file as downloaded and serving it
@@ -430,6 +380,6 @@ app.post('/files/:filename/comments', (req, res) => {
 });
 
 // Start the server
-server.listen(PORT, () => {
-    console.log(`Server running on http://localhost:${PORT}`);
+server.listen(PORT, '0.0.0.0', () => {
+    console.log(`Server running on http://0.0.0.0:${PORT}`);
 });
