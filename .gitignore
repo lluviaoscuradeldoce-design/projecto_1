@@ -3,3 +3,5 @@ node_modules/
 uploads/
 chat_history.json
 db.json
+acceso_red.log
+URL_ACTUAL.txt

@@ -281,17 +281,30 @@ DISEÑO → PRODUCCIÓN → COMPLETADO
 
 ## 📱 ACCESO DESDE OTROS DISPOSITIVOS
 
-**En la misma red**:
+**URL de acceso para los PCs de diseño (por cable o por Wi-Fi):**
 ```
-http://[IP-DEL-SERVIDOR]:3000
+http://192.168.40.16:3000
 ```
-
-Ejemplo: `http://192.168.1.90:3000`
 
 Funciona desde:
 - Otras computadoras
 - Tablets
-- Celulares (en la misma red)
+- Celulares (en la red del router principal)
+
+> ⚠️ **Importante (topología de red):** el router nuevo de Claro (Newland NL-WR8103) quedó **en cascada detrás del router principal** (el que reparte las IPs `192.168.40.x`). Por eso hay dos direcciones:
+> - `192.168.40.16` → cara que ven los PCs de diseño. **Usar esta.**
+> - `192.168.81.70` → IP directa del servidor en la red del router de Claro. Solo sirve desde esa red.
+>
+> El acceso se resuelve con una redirección del puerto 3000 (UPnP) en el router de Claro, que se re-crea automáticamente con la tarea programada **"GestorDiseno - Puerto UPnP"** (al iniciar sesión y cada 10 minutos) usando el script `mantener_acceso_red.ps1`. El URL vigente queda guardado en `URL_ACTUAL.txt`.
+
+### 🔥 Si no abre desde otros equipos
+
+1. Verifica el URL vigente en `URL_ACTUAL.txt` (la IP `192.168.40.16` la asigna el router principal por DHCP y podría cambiar si se reinicia).
+2. Ejecuta el script de reparación:
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File "C:\Users\PAJON\Desktop\projecto_1 - copia\mantener_acceso_red.ps1"
+   ```
+3. Si aun así no abre, revisa el firewall del servidor (regla **"Gestor 3000"**, puerto TCP 3000).
 
 ---
 

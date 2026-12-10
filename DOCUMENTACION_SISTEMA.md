@@ -191,13 +191,17 @@ node server.js
 
 ### 10.1 Conectar desde otros dispositivos
 
-En otros dispositivos de la **misma red**, abre el navegador con la IP del servidor:
+Abre en el navegador:
 
 ```
-http://192.168.1.4:3000
+http://192.168.40.16:3000
 ```
 
-(Verificar IP actual con `ipconfig` en el servidor)
+**Topología (importante):** el router nuevo de Claro (NL-WR8103 / OpenWrt) está **en cascada detrás del router principal** (`192.168.40.1`). El servidor vive en la red del router de Claro (`192.168.81.70`, IP fija) y los PCs de diseño en la red del router principal (`192.168.40.x`). Como son subredes distintas, el acceso se resuelve con una redirección del puerto 3000 por UPnP en el router de Claro:
+
+- Cara hacia los PCs de diseño: `192.168.40.16` (puerto 3000 → `192.168.81.70:3000`)
+- Tarea programada **"GestorDiseno - Puerto UPnP"**: re-crea la regla al iniciar sesión y cada 10 minutos (script `mantener_acceso_red.ps1`).
+- URL vigente guardado en `URL_ACTUAL.txt`.
 
 ### 10.2 Solucionar Firewall (si no abre)
 

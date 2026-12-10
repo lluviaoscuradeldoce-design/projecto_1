@@ -70,6 +70,9 @@ Este es un sistema de gestión de flujo de trabajo diseñado para rastrear el ci
     Abre tu navegador web y navega a:
     `http://localhost:3000`
 
+    **Desde otros PCs de diseño (red local):** `http://192.168.40.16:3000`
+    (el URL vigente se guarda en `URL_ACTUAL.txt`; ver `GUIA_DE_USO.md` → "Acceso desde otros dispositivos")
+
 ## 🔮 Futuras Mejoras
 
 Este proyecto es funcional, pero aquí hay algunas recomendaciones para hacerlo más robusto y escalable:
